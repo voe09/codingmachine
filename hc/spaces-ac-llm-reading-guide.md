@@ -2,16 +2,16 @@
 
 # 科学空间 + SOTA LLM 阅读路线
 
-更新日期：**2026-11-27**
+更新日期：**2026-12-18**
 
-资料截点：外部论文与作者文章的选读清单截至 **2026-11-27**；Marin 实践案例截至 **2026-11-27**。`前沿`条目优先采用论文、技术报告、官方博客、模型卡和官方仓库；新近工作的证据还在积累，阅读时要把作者自报结果和独立复现分开看。这是一份精选路线，不是对所有新论文的全面盘点。
+资料截点：外部论文与作者文章的选读清单截至 **2026-12-18**；Marin 实践案例截至 **2026-12-18**。`前沿`条目优先采用论文、技术报告、官方博客、模型卡和官方仓库；新近工作的证据还在积累，阅读时要把作者自报结果和独立复现分开看。这是一份精选路线，不是对所有新论文的全面盘点。
 
 这份文档的目标，不再是“先看 Su，再看站外论文”，而是把它们**揉成一条可执行的阅读路线**。  
 核心思路是：
 
 1. 先用经典论文建立骨架。
 2. 再用苏剑林的博客把关键机制真正想明白。
-3. 再补截至 2026-11-27 的技术报告与论文，理解 frontier 的主要方向；用下文的 Marin 案例观察研发判断如何落地。
+3. 再补截至 2026-12-18 的技术报告与论文，理解 frontier 的主要方向；用下文的 Marin 案例观察研发判断如何落地。
 4. 最后对照官方代码仓库和 benchmark，避免停留在“只会读 paper”。
 
 如果只用一句话概括：  
@@ -31,7 +31,7 @@
 
 ## 一张总图
 
-如果你想获得“广而深”的理解，我建议按下面 8 个分支读：
+全篇有九个分支。第 7–9 节可以连读，从模型怎样接受反馈，一直读到系统怎样用反馈改进下一代。
 
 1. Transformer 主干、Decoder-only、位置编码与 RoPE
 2. 长上下文与长度外推
@@ -41,8 +41,9 @@
 6. 预训练数据、目标函数、数据配比、continued pretraining / mid-training
 7. Post-training：SFT、DPO、online preference、reasoning RL、OPD、SDPO
 8. Agentic training、coding agents、agent benchmark、agent training framework
+9. 递归自我改进（Recursive Self-Improvement，RSI）
 
-下面每一节都把 **Su + 论文 + 代码** 混在同一条顺序里。
+近期选读可以从三篇入手。[第 7 节](#frontier-post-training)的 MiniMax-M4 说明领域专家怎样教同一个学生，[第 8 节](#agentic-training)的 DR Tulu 2 把训练信号追溯到搜索环境，[第 9 节](#rsi)的 Improving the Improver 则检验各代智能体改写后继程序的能力。
 
 ## 先看这张对照表
 
@@ -61,9 +62,11 @@
 - **pretraining / mid-training 的数据和目标函数怎么读？**
   `The Pile / Dedup / DoReMi -> OLMo / DataComp-LM -> Don’t Stop Pretraining -> 损失重加权 -> DeepSeekMath / Qwen3 -> K2-Horizon 开放资料 -> Su LM Loss`
 - **post-training 现在最前沿的主线是什么？**  
-  `InstructGPT -> DPO / ORPO / SimPO -> Online Preference -> DeepSeek-R1 -> SDPO -> OPD / Lightning OPD -> Rethinking OPD II -> off/on-policy 目标与 OPD→RL -> OPD 技能/知识、teacher correction 与学习动力学 -> reasoning effort / CARE-OPD`
+  `InstructGPT -> DPO -> DeepSeek-R1 / GRPO -> OPD -> MiniMax-M4 多教师蒸馏 -> CASE 选题 -> OPHD 复用轨迹`
 - **agentic training 到底是在训什么？**  
-  `Kimi K2 / Qwen3-Coder-Next -> Agent Lightning -> MAD-OPD -> Qwen-AgentWorld -> Kimi K3 / Qwen3.8 -> AutoCompact -> SWE-Trail -> agent 经验适应 -> agent patch 必要性 -> agent harness / benchmark`
+  `Qwen3-Coder-Next -> SWE-Trail -> ProgramGen 的仓库测试 -> WebRelay 的轨迹验证 -> DR Tulu 2 的搜索环境 -> OSCP 的逐步监督`
+- **怎样检验一个系统能否改进自己的下一代？**
+  `STOP -> Darwin Gödel Machine -> 递归自博弈与能力保留 -> Improving the Improver 的逐代对照`
 
 ---
 
@@ -200,6 +203,8 @@ Su 在这里的价值，比很多综述都高，因为他会强迫你问“为�
     2026-11-01。接着 Su 的 Softmax 线性化文章读，比较注意力、线性递归状态与 TTT 的更新形式。
 29. [Stable Gated DeltaNet-2: Understanding and Mitigating Recurrent State Instability](https://arxiv.org/abs/2611.34051) `前沿`
     2026-11-25。接在 GDN2 和 Su 的稳定性分析后读：作者将长上下文训练失稳归因于非对称擦除造成的状态放大，并提出对称擦除与受控残差写入。论文的状态增长上界依赖理论假设；约 1.6B 参数模型上的 128K 检索与下游结果仍需按实验设置解读。
+
+**GDN2 稳定性续读。** 第 24、29 项之后读 Su 的两篇推导。12 月 2 日的文章把满足谱范数约束的可行域写成椭球，再将更新向量投影到其中。12 月 10 日的续篇直接在椭球内参数化。对照两式，检查哪些方向会被投影改变，哪些方向在参数化时已经受到约束。[如何让 GDN2 更稳定一些？（二）](https://spaces.ac.cn/archives/12029) · [（三）](https://spaces.ac.cn/archives/12045)
 
 ### 代码 / kernel / 实现
 
@@ -344,6 +349,8 @@ Su 在第 1-3 层都有连续文章；Kimi K3、DeepSeek-V4、Qwen3.8-Next、Dee
 10. [MEGABYTE: Predicting Million-byte Sequences with Multiscale Transformers](https://arxiv.org/abs/2305.07185) `骨架`
 11. [Byte Latent Transformer: Patches Scale Better Than Tokens](https://arxiv.org/abs/2412.09871) `前沿`
 
+**从分词压缩率到语言建模。** 先读 11 月 28 日的 BytePiece 实现，再读 12 月 4 日的词边界校准和 12 月 7 日的低频截断分析。前者讨论如何从子串频率估计词边界，后者研究语料增大时应该保留多罕见的 n-gram。12 月 12 日的 Any-Gram 和 12 月 17 日引入高阶训练算法的 BytePiece 1.0.0 提出了一个可检验的问题。同一份文本换一种分词后，一元统计模型和带历史上下文的模型，每字节分别需要多少比特？[BytePiece 0.8.0](https://spaces.ac.cn/archives/12024) · [词边界校准](https://spaces.ac.cn/archives/12036) · [最优截断阈值](https://spaces.ac.cn/archives/12042) · [Any-Gram](https://spaces.ac.cn/archives/12048) · [BytePiece 1.0.0](https://spaces.ac.cn/archives/12052)
+
 ### 代码 / tokenizer / token-free 实现
 
 - [google/sentencepiece](https://github.com/google/sentencepiece) `代码`
@@ -483,7 +490,18 @@ Su 对数据工程没有像 RoPE 那样的完整系列；第 13 篇补的是目�
 40. [Collect for Coverage, Replay with Evidence: Adaptive and Efficient On-Policy Distillation for Long-Horizon Agents](https://arxiv.org/abs/2611.34756) `前沿`
     2026-11-25。沿 long-horizon agent 的轨迹采集与前缀重放读：student 引导的 teacher 续写扩展历史覆盖，置信度门控过滤监督，事后执行证据决定重放哪些轮次。作者在 SWE-bench Verified 报告 59.5% 任务成功率，训练耗时和环境动作数分别比异步在线 OPD 少 45% 与 44%；比较时核对采集预算和 baseline。
 
-### 7.4 Su 在这一支怎么读？
+<a name="frontier-post-training"></a>
+
+### 7.4 前沿后训练怎样选题、给反馈、合并能力？
+
+1. **先读完整训练配方。** MiniMax-M4 的 28 个领域专家从同一个 SFT 检查点出发，分别做领域 RL，再由专家给统一学生自己采样的轨迹打分，做多教师在线蒸馏。读第 6 节时画出谁生成轨迹、谁打分、谁更新权重。团队报告这部分 RL 和蒸馏的总算力相当于预训练的 21%。[MiniMax-M4 技术报告，12 月 7 日](https://arxiv.org/abs/2612.11484) · [Forge V2 训练系统，12 月 4 日](https://www.minimax.io/blog/forge-v2)
+2. **再看学生反复做错的题怎样变成课程。** CASE 保留学生有机会解出的边界题，让教师针对反复出现的错误生成可验证的中间题，学生重新采样并用 GRPO 更新。Qwen3.5-9B 在代码、数学和金融域外评测上的平均 pass@1 比起始模型高 7.69 个百分点。要估计选题与出题各自的贡献，读论文里单独启用两者的消融实验。[Learning at and Beyond the Competence Boundary，12 月 4 日](https://arxiv.org/abs/2612.06757)
+3. **看能否复用教师已经跑过的轨迹。** OPHD 让学生重放教师的 GRPO 轨迹，用稍晚的教师检查点逐 token 打分，并用重要性权重校正采样分布。Qwen3-8B 的多教师实验覆盖指令遵循、搜索问答和多轮工具调用。三个领域的平均准确率比 GRPO 高 3.2 个百分点，比多教师 OPD 高 2.0 个百分点。表 2 把教师训练也计入成本，报告两种蒸馏方法的相对步时分别为 GRPO 的 1.15 倍和 1.99 倍。[Off-Policy Hindsight Distillation，12 月 4 日](https://arxiv.org/abs/2612.08251)
+4. **哪些交互能力能通过离线示范传给学生？** Apriel 把技术支持任务的监督微调模型、多轮 GRPO 教师以及学习教师轨迹的学生放在同一评测上。表 4 的内部技术支持得分依次为 74.7、80.9 和 78.7。只用离线示范的学生比普通 SFT 高 4.0 分，距交互训练的教师还差 2.2 分。[Apriel Agent Preview，12 月 15 日](https://arxiv.org/html/2612.25636v1)
+
+**怎样读 SOTA 数字？** M4 报告表 2 给了一个可以核对的例子。FrontierCode-AA 2.0 上，M4 与 Kimi K3.1 Pro 分别是 33.0 和 25.5。到了 Terminal Bench 4.1，两者分别是 56.6 和 68.2。M4 使用最高推理档位，附录 B 逐项注明了评测来源和运行框架。引用成绩时带上这些条件，讨论蒸馏本身的收益时再回到方法消融。[技术报告表 2 与附录 B](https://arxiv.org/html/2612.11484v1)
+
+### 7.5 Su 在这一支怎么读？
 
 Su 在 post-training 上没有像 RoPE 那样的完整长系列。可以这样搭配：
 
@@ -545,6 +563,21 @@ Su 在 post-training 上没有像 RoPE 那样的完整长系列。可以这样�
 15. [How Much Do Coding Agents Over-Edit, and Why? An Empirical Study of Unneeded Edits in Repository-Level Agent Patches](https://arxiv.org/abs/2611.34875) `前沿`
     2026-11-25。用逐块撤销和重跑测试区分补丁大小与代码必要性：作者分析 7,660 条已解决任务的 agent 轨迹，并与开发者补丁用同一方法比较。SWE-bench Verified 中 agent 的额外改动多数是测试和文档，代码块约 11% 被判为不必要；这种判定仍取决于测试能覆盖哪些行为。
 
+<a name="agentic-training"></a>
+
+### 多轮工具使用怎样进入训练？
+
+一次工具调用会改变下一轮能看到的内容。沿着下面这些实验，分别看训练样本怎样生成、哪些步骤接受监督，以及最终的任务成功由谁判定。
+
+| 要回答的问题 | 训练与评测怎样做 | 优先读的原文 |
+|---|---|---|
+| 怎样把真实仓库变成训练题？ | ProgramGen 用仓库测试检验从规格开始的实现，也让智能体查询参考程序后重建其行为。用 2,585 条教师轨迹对 Qwen3.8-27B 做 SFT 后，ProgramBench 平均测试通过率从 48.0% 到 61.0%。一项任务可以只通过部分测试。 | [ProgramGen，12 月 2 日](https://arxiv.org/abs/2612.03336) |
+| 浏览器任务只核对答案会漏掉什么？ | WebRelay 同时检查页面证据、操作过程和交付物。在 100 道人工核查的 LH-LiveWeb 任务上，用 733 条验证过的轨迹微调后，Qwen3.5-27B 的严格成功率从 14.7% 到 57.3%。七个前沿系统仅按答案评分时，成功率会高出 18–33 个百分点。 | [WebRelay，12 月 1 日](https://arxiv.org/abs/2612.02298) |
+| 在本地搜索环境里训练，换到真实搜索还有效吗？ | DR Tulu 2 从文档构造题目、搜索库和验证器，4B 策略在其中反复检索并接受终局奖励。论文报告它在所测十项基准中的九项领先参评的开放深度研究智能体。单条轨迹等待搜索的时间缩短 233 倍，端到端训练还包括生成和更新。 | [DR Tulu 2，12 月 1 日](https://arxiv.org/abs/2612.02821) · [代码与环境](https://github.com/allenai/dr-tulu2) |
+| 怎样让较早的动作也获得监督？ | OSCP 从当前策略成功的轨迹中提取后续状态变化，让模型在中途预测这些变化的顺序，与原有 RL 目标一起训练。用同一 Qwen2.5-7B-Instruct，对比 GRPO，作者报告 ALFWorld 和 WebShop 成功率分别提高 9.5 和 5.8 个百分点。 | [OSCP，12 月 8 日](https://arxiv.org/abs/2612.13675) |
+| 策略变强后，怎样调整训练题？ | ArtRL 让外部智能体参考执行轨迹改写任务，另一智能体在看不到参考解的条件下编写验证器。用同一 Qwen3.5-9B，Terminal-Bench 2.1 的成功率从起点的 22.2% 到固定任务 RL 的 31.0%，改为动态任务后达 40.2%。论文测试的是学习者能否从新课程获益。 | [ArtRL，12 月 14 日](https://arxiv.org/abs/2612.21970) |
+| 共享一项奖励，多个智能体怎样学会协作？ | Hydra 让共享权重的搜索智能体通过留言板交换证据，由一个成员提交答案，全队共享奖励。训练最多使用 4 个成员，再用同一检查点评测 8 和 16 个成员。读图 2 时分别沿训练进度和团队大小比较，并记下每题成本。 | [Perplexity Hydra，12 月 16 日](https://r2cdn.perplexity.ai/research/perplexity-hydra-1.pdf) |
+
 ### 代码 / agent 工具 / benchmark
 
 - [MoonshotAI/Kimi-K2](https://github.com/MoonshotAI/Kimi-K2) `代码`
@@ -574,6 +607,25 @@ Su 在 post-training 上没有像 RoPE 那样的完整长系列。可以这样�
 
 ---
 
+<a name="rsi"></a>
+
+## 9. 递归自我改进（Recursive Self-Improvement，RSI）
+
+读 RSI 论文时，先画出第 *t* 代怎样产生第 *t+1* 代，再标出下一代实际继承了什么。第 7 节的学生可以继承更新过的权重，第 8 节的智能体可以继承工具或执行程序。要检验更强的主张——改进系统自身的能力也随代数上升——还需要让各代改进器从相同起点出发，在相同预算下产生后继系统。
+
+| 从哪篇读起 | 每一代继承什么 | 怎样看证据 |
+|---|---|---|
+| [Self-Taught Optimizer（STOP），2023](https://arxiv.org/abs/2310.02304) `骨架` | GPT-4 权重固定。一个调用模型来改进程序的搜索程序，把自己也当作待改进的输入。 | 比较原版和改写版分别去优化其他程序时的下游得分。这个设计让“改进器的质量”有了可以测量的对象。 |
+| [Darwin Gödel Machine，2025](https://arxiv.org/abs/2505.22954) `骨架` | 系统改写编码智能体的工具和执行代码，把候选版本存入档案，再从其中选父代继续修改。 | 作者报告 SWE-bench 从 20% 到 50%。读分支谱系和消融，追踪哪些改动被后代复用，并记录用于选择候选的评测预算。 |
+| [Beyond Self-Consistency，11 月 23 日](https://arxiv.org/abs/2611.30965) `前沿` | 同一道题的上次解答可作为下次推理的上下文，连续修订的结果也可蒸馏进模型权重。 | 单独看本题多轮修订的收益，再看更新权重后新题第一次作答的表现。两项比较都要记录生成预算。 |
+| [Preserving Task Principles in Recursive Self-Play，12 月 9 日](https://arxiv.org/abs/2612.14114) `前沿` | 出题者生成任务，经验证且当前求解器能解出的样本进入动态参考集。下一轮用参考集约束权重更新。 | Qwen 在 API-Bank 上比 Skill Self-Play 高 4.61 个百分点。对照 BFCL 的调用协议遵循率，检查模型在学新任务时是否保留已有行为。 |
+| [Improving the Improver，12 月 8 日](https://arxiv.org/abs/2612.14010) `前沿` | 固定基础模型，将改写搜索智能体的创建者和执行搜索的智能体分开。创建者和执行程序都可以演化。 | 在三个搜索基准、三个基础模型上，作者逐代复测创建者。部分后代能胜过初代，但增益随代数波动。只看首尾两代会遗漏这个现象。 |
+| [NavRSI，12 月 16 日](https://arxiv.org/abs/2612.25663) `前沿` | 权重固定，系统保留不同成本与效果组合下的候选执行程序，并将历次修改的经验用于下一轮搜索。 | 作者在四个基准、五个基础模型上匹配优化阶段的 token 预算。读 Pareto 前沿时挑两个候选，比较提高任务得分分别要多用多少 token 和工具调用。 |
+
+**最后用两个尺度校准结论。** Mini-Frontier-Lab 让智能体完成预训练、SFT、RL 等模型研发任务。29 项任务中，八个参评模型里表现最好的模型单次达到专家门槛的比例为 3.4%。它给出研发能力的起点。另一项汇总研究考察可验证数学和编程任务上的权重更新，收集了 55 项研究、720 组结果。报告三轮结果的实验里，平均边际增益逐轮缩小，同算力对照仍少。设计自己的评测时，可以从前者选研发任务，从后者选逐代对照方法。[Mini-Frontier-Lab，12 月 10 日](https://arxiv.org/abs/2612.17333) · [RSI 元分析，12 月 9 日](https://arxiv.org/abs/2612.14864)
+
+---
+
 ## 我会怎么安排实际阅读顺序
 
 如果是我自己从零开始补这条线，我会按下面顺序读：
@@ -593,9 +645,11 @@ Su 在 post-training 上没有像 RoPE 那样的完整长系列。可以这样�
 7. **post-training 核心**  
    `InstructGPT -> Constitutional AI -> DPO -> ORPO -> SimPO -> Online Preference Optimisation -> Finetuning with Sampling`
 8. **reasoning / RLVR / OPD / SDPO**  
-   `DeepSeekMath / GRPO -> DeepSeek-R1 -> DAPO -> SDPO -> OPD origin -> G-OPD -> Lightning OPD -> Rethinking OPD I/II -> MAD-OPD -> SimpleOPD / Step-Level OPD -> off/on-policy 目标 -> OPD→RL -> OPD 技能/知识、teacher correction 与学习动力学`
+   `DeepSeekMath / GRPO -> DeepSeek-R1 -> DAPO -> SDPO -> OPD origin -> G-OPD -> Lightning OPD -> Rethinking OPD I/II -> MAD-OPD -> SimpleOPD / Step-Level OPD -> off/on-policy 目标 -> OPD→RL -> OPD 技能/知识、teacher correction 与学习动力学 -> MiniMax-M4 -> CASE / OPHD`
 9. **agentic training**  
-   `Kimi K2 -> Qwen3-Coder-Next -> Kimi K2.5 -> Agent Lightning -> Qwen-AgentWorld -> Kimi K3 -> Qwen3.8 -> AutoCompact -> coding agent 验证训练 -> SWE-Trail -> agent 经验适应 -> benchmark / harness`
+   `Kimi K2 -> Qwen3-Coder-Next -> Kimi K2.5 -> Agent Lightning -> Qwen-AgentWorld -> Kimi K3 -> Qwen3.8 -> AutoCompact -> coding agent 验证训练 -> SWE-Trail -> agent 经验适应 -> benchmark / harness -> ProgramGen / WebRelay -> DR Tulu 2 / OSCP`
+10. **递归自我改进**
+    `STOP -> Darwin Gödel Machine -> 递归自博弈 -> Improving the Improver -> Mini-Frontier-Lab`
 
 ---
 
@@ -623,6 +677,20 @@ Su 在 post-training 上没有像 RoPE 那样的完整长系列。可以这样�
 18. [Qwen3.8-Next 架构报告](https://arxiv.org/abs/2608.30320)
 19. [DeepSeek-V4.1-Flash](https://arxiv.org/abs/2609.19969)
 20. [Qwen-AgentWorld](https://arxiv.org/abs/2606.24597)
+21. [MiniMax-M4，第 6 节后训练](https://arxiv.org/html/2612.11484v1)
+22. [DR Tulu 2](https://arxiv.org/abs/2612.02821)
+23. [Improving the Improver](https://arxiv.org/abs/2612.14010)
+
+---
+
+## 2026-12-18 更新记录
+
+第 7 节把 MiniMax-M4 的领域 RL 与蒸馏配方接到 CASE、OPHD 和 Apriel 的对照实验。第 8 节从仓库测试和网页证据读到 ArtRL 的动态课程、Hydra 的团队奖励。新增的第 9 节比较模型权重与执行程序的跨代改进，并用逐代评测和成本对照检验收益。第 3、5 节补入了苏剑林的 GDN2 续篇和 BytePiece 1.0.0。
+
+下面两份 Marin 实验记录可和第 7、8 节对读。
+
+- **SFT 数据消融。** Mochi 的桥接实验逐步改变数据配方。在 17 项聊天评测上，只换用过滤后的 Harrier 回放数据时均分变化为 0.0 个百分点。接着去掉 `science_v2/vendor` 时，科学题均分下降 9.1 个百分点，GPQA Diamond 下降 23.3 个百分点。每个配方各训练一次，小样本评测使单项波动较大。[12 月 13 日实验对照](https://github.com/marin-community/marin/issues/13158#issuecomment-7679808458)
+- **何时应该调用工具？** 在声明了工具、直接作答即可完成的提示上，Mochi SFT 在每种模式各 400 条回复中，思考模式有 11.8% 调用工具，非思考模式有 24.5%。把这个探针和确实需要调用工具的任务一起读，才能看出降低误调用是否牺牲了必要调用的召回率。[12 月 2 日工具调用评测](https://github.com/marin-community/marin/issues/12780)
 
 ---
 
